@@ -1,0 +1,23 @@
+{
+  "name": "or-ralli-lica",
+  "version": "1.0.0",
+  "description": "Ори, Егорьевец: гонка, где головы летят от крика в телефон",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@fontsource/rubik": "^6.0.0",
+    "@fontsource/russo-one": "^6.0.0",
+    "qrcode-generator": "^2.0.4",
+    "ws": "^8.23.4"
+  },
+  "optionalDependencies": {
+    "cloudflared": "^0.9.0"
+  }
+}

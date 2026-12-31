@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ори, Егорьевец</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/lib/russo/400.css">
+<link rel="stylesheet" href="/lib/rubik/500.css">
+<link rel="stylesheet" href="/lib/rubik/700.css">
+<style>
+:root{--night:#150b33;--deep:#0b0620;--ice:#f3f0ff;--dim:#a99fd0;--hot:#ff3d7f;--mint:#2effc0;--gold:#ffc93d;--u:clamp(9px,min(1vw,1.78vh),40px)}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--deep);color:var(--ice);font:500 calc(var(--u)*1.3)/1.35 Rubik,system-ui,sans-serif}
+.d,h1,h2{font-family:"Russo One",Impact,sans-serif;font-weight:400;line-height:1.02}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:700 1em Rubik,sans-serif;color:var(--ice);background:#ffffff1c;border:0;border-radius:.6em;padding:.6em 1em;min-height:36px;cursor:pointer;white-space:nowrap}
+button:hover{background:#ffffff33}
+button[aria-pressed=true]{background:var(--ice);color:var(--deep)}
+button.go{background:var(--hot);color:#22000e;font:400 1.35em "Russo One",sans-serif;padding:.55em 1.3em}
+button.go:hover:not(:disabled){background:#ff6b9d}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+header{position:fixed;inset:0 0 auto;height:calc(var(--u)*7);padding:0 calc(var(--u)*3);display:flex;align-items:center;gap:calc(var(--u)*2.2);z-index:2}
+#title{font-size:calc(var(--u)*3.2);color:var(--ice);text-shadow:0 0 .5em var(--hot),0 0 .12em var(--hot);background:none;border:0;padding:.3em 0;width:12em;outline-offset:6px;white-space:nowrap;overflow:hidden}
+#call{position:absolute;left:calc(var(--u)*46);right:calc(var(--u)*18);text-align:center;font-size:calc(var(--u)*2.8);color:var(--mint);pointer-events:none}
+#clock{margin-left:auto;font-size:calc(var(--u)*4.4);font-variant-numeric:tabular-nums}
+#clock.last{color:var(--hot)}
+footer{position:fixed;inset:auto 0 0;height:calc(var(--u)*6);padding:0 calc(var(--u)*3);display:flex;align-items:center;gap:1.4em;z-index:2}
+#hall{display:flex;align-items:center;gap:.9em;flex:none}
+#cells{display:flex;gap:3px}
+#cells i{width:calc(var(--u)*.6);height:calc(var(--u)*1.7);border-radius:2px;background:#ffffff1a}
+#cells i.on{background:var(--c);box-shadow:0 0 .7em var(--c)}
+.ctl button{flex:none;padding:.6em .8em}
+.ctl button.go{padding:.55em 1em}
+.ctl{display:flex;gap:.4em;margin-left:auto;align-items:center;font-size:.85em;flex:none}
+.ctl>span{display:flex;gap:.25em}
+
+.view{position:fixed;inset:calc(var(--u)*7) 0 calc(var(--u)*6);padding:0 calc(var(--u)*3);display:none}
+body[data-phase=lobby] #lobby{display:grid}
+body[data-phase=race] #race,body[data-phase=countdown] #race{display:block}
+body[data-phase=results] #results{display:flex}
+body:not([data-phase=race]):not([data-phase=countdown]) #call,body:not([data-phase=race]):not([data-phase=countdown]) #clock{display:none}
+body:not([data-phase=lobby]) .lob,body:not([data-phase=results]) .res,body[data-phase=race] .end,body[data-phase=countdown] .end,body:not([data-phase=race]) .rac{display:none!important}
+
+#lobby{grid-template-columns:auto minmax(0,1fr);gap:calc(var(--u)*4);align-items:center}
+#qr{width:calc(var(--u)*36);height:calc(var(--u)*36);background:#fff;color:#150b33;border-radius:calc(var(--u)*1.6);padding:calc(var(--u)*1.8);display:grid;place-items:center;text-align:center;font-weight:700;box-shadow:0 0 calc(var(--u)*6) #ff3d7f66}
+#qr svg{width:100%;height:100%;display:block}
+#url{margin-top:.7em;text-align:center;color:var(--dim);width:calc(var(--u)*36);overflow-wrap:anywhere}
+#url b{color:var(--ice);letter-spacing:.08em}
+#say{font-size:calc(var(--u)*2.08);line-height:1.25;font-weight:700}
+#say b{color:var(--mint)}
+.count{display:flex;align-items:baseline;gap:.35em;margin:.25em 0 .1em}
+#n{font-size:calc(var(--u)*8);color:var(--gold)}
+#nw{font-size:calc(var(--u)*2);color:var(--dim)}
+.right{display:flex;flex-direction:column;height:100%;justify-content:center}
+#wall{display:flex;flex-wrap:wrap;gap:.45em;align-content:flex-start;overflow:hidden;flex:0 1 calc(var(--u)*24)}
+#wall button{font-weight:500;padding:.22em .75em;min-height:0;border-radius:2em;background:#0b0620b0;box-shadow:inset 0 0 0 2px var(--c);animation:in .35s cubic-bezier(.2,1.5,.4,1)}
+#clear.sure{background:var(--hot);color:#22000e}
+#wall button img{height:1.75em;margin:-.3em .4em -.3em -.15em;vertical-align:middle}
+#wall button.wait{opacity:.5}
+#wall button.sure{background:var(--hot);color:#22000e;font-weight:700}
+@keyframes in{from{transform:scale(0)}}
+#warn{background:var(--ice);color:var(--deep);border-radius:.6em;padding:.7em 1em;font-weight:700;margin-bottom:.7em}
+#warn[hidden]{display:none}
+
+#board{position:absolute;right:calc(var(--u)*3);top:0;bottom:0;width:calc(var(--u)*21)}
+#board h2{font-size:calc(var(--u)*1.7);color:var(--dim);display:flex;justify-content:space-between}
+#board h2 span{font:500 .8em Rubik}
+.row{position:absolute;left:0;right:0;top:calc(var(--u)*2.8);height:calc(var(--u)*4.55);display:grid;grid-template-columns:calc(var(--u)*4.4) calc(var(--u)*2.2) minmax(0,1fr);gap:.8em;align-items:center;transition:transform .35s;background:#ffffff0f;border-radius:.5em;overflow:hidden;padding-right:.8em}
+.row>b{height:100%;display:grid;place-items:center;font:400 1.5em "Russo One";background:#ffffff1c}
+.row.p1>b{background:var(--gold);color:#221700}.row.p2>b{background:#d9def0;color:#12122a}.row.p3>b{background:#e58a4e;color:#260f00}
+.row img{height:calc(var(--u)*4);max-width:100%;object-fit:contain;justify-self:center}
+.row span{display:block;font-weight:700;font-size:1.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row i{display:block;height:4px;border-radius:4px;background:var(--c);transform-origin:left;margin-top:.25em}
+#lights{position:absolute;left:calc(var(--u)*20);right:calc(var(--u)*24);top:30%;display:none;justify-content:center;gap:calc(var(--u)*1.4)}
+body[data-phase=countdown] #lights{display:flex}
+#lights i{width:calc(var(--u)*7);height:calc(var(--u)*7);border-radius:50%;background:#2c0d25;border:calc(var(--u)*.4) solid #ffffff1f}
+#lights i.on{background:#ff2338;box-shadow:0 0 calc(var(--u)*4) #ff2338,inset 0 0 calc(var(--u)*2) #ff9a8a}
+#shout{position:absolute;left:calc(var(--u)*20);right:calc(var(--u)*24);top:62%;text-align:center;font-size:calc(var(--u)*5)}
+#shout.go{left:0;top:22%;font-size:calc(var(--u)*24);color:var(--mint);text-shadow:0 0 .2em var(--mint);animation:go 1.3s forwards}
+@keyframes go{0%{transform:scale(.3)}20%{transform:scale(1.1)}70%{opacity:1}100%{transform:scale(1.5);opacity:0}}
+
+#results{flex-direction:column;align-items:center;justify-content:space-between;gap:.6em;padding-bottom:calc(var(--u)*1)}
+#results h2{font-size:calc(var(--u)*3.4);color:var(--gold)}
+#pod{display:flex;align-items:flex-end;gap:calc(var(--u)*2);flex:1;min-height:0;width:min(100%,calc(var(--u)*78))}
+#pod div{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:.35em}
+#pod strong{font:400 calc(var(--u)*2.3)/1.05 "Russo One";color:var(--c);overflow-wrap:anywhere}
+#pod img{display:block;height:calc(var(--u)*13);filter:drop-shadow(0 0 calc(var(--u)*1) var(--c))}
+#pod u{overflow:hidden;display:grid;place-content:center;width:100%;text-decoration:none;font:400 calc(var(--u)*4.4)/1 "Russo One";border-radius:calc(var(--u)*1) calc(var(--u)*1) 0 0;color:#150b33}
+#pod small{font:700 calc(var(--u)*1.5) Rubik}
+#rest{display:flex;flex-wrap:wrap;justify-content:center;gap:.1em 1.4em;font-size:1em}
+#rest b{color:var(--gold)}
+#awards{display:flex;flex-wrap:wrap;justify-content:center;gap:.6em 2.4em;color:var(--dim)}
+#awards b{color:var(--mint)}
+#off{position:fixed;left:50%;top:1em;transform:translateX(-50%);background:var(--hot);color:#22000e;font-weight:700;border-radius:.6em;padding:.6em 1.2em;z-index:9}
+#off[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#shout.go{opacity:1}}
+</style>
+</head>
+<body data-phase="lobby">
+<canvas id="cv"></canvas>
+<header>
+  <input id="title" class="d" maxlength="22" value="Ори, Егорьевец" aria-label="Название игры на экране" title="Нажмите, чтобы вписать своё название" spellcheck="false">
+  <div id="call" class="d">Кричите в телефон!</div>
+  <div id="clock" class="d">0:30</div>
+</header>
+
+<main id="lobby" class="view">
+  <div><div id="qr">Готовлю ссылку для телефонов…</div><div id="url"></div></div>
+  <div class="right">
+    <div id="warn" hidden></div>
+    <p id="say">Наведи камеру на QR-код, впиши имя<br>и разреши <b>микрофон</b>.<br>Кто громче и дольше кричит, тот быстрее летит!</p>
+    <div class="count"><span id="n" class="d">0</span><span id="nw">игроков в гонке</span></div>
+    <div id="wall"></div>
+  </div>
+</main>
+
+<main id="race" class="view">
+  <div id="lights"><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="shout" class="d" aria-live="assertive"></div>
+  <div id="board"><h2 class="d">Лидеры <span id="total"></span></h2></div>
+</main>
+
+<main id="results" class="view">
+  <h2>Чемпионы гонки</h2>
+  <div id="pod"></div>
+  <div id="rest"></div>
+  <div id="awards"></div>
+</main>
+
+<footer>
+  <div id="hall"><span>Громкость зала</span><div id="cells"></div></div>
+  <div class="ctl">
+    <span id="dur" class="lob" role="group" aria-label="Длина заезда"><button data-v="30">30 с</button><button data-v="45">45 с</button><button data-v="60">60 с</button></span>
+    <button id="bots" class="lob" title="Для репетиции">+10 ботов</button>
+    <button id="nobots" class="lob" title="Убрать всех ботов">Без ботов</button>
+    <button id="clear" class="end" title="Убрать всех игроков и начать набор заново">Сбросить всех</button>
+    <button id="mute" aria-pressed="false">Звук вкл</button>
+    <button id="full">Во весь экран</button>
+    <button id="stop" class="rac">Остановить</button>
+    <button id="back" class="res">К QR-коду</button>
+    <button id="again" class="go res">Ещё заезд</button>
+    <button id="start" class="go lob" disabled>Старт</button>
+  </div>
+</footer>
+<div id="off" role="status" hidden>Связь с сервером пропала, переподключаюсь…</div>
+<script src="/lib/qr/qrcode.js"></script>
+<script type="module" src="/screen.js"></script>
+</body>
+</html>

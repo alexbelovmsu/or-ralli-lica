@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: or-ralli-lica
+    runtime: node
+    buildCommand: npm ci --omit=optional
+    startCommand: npm start
+    healthCheckPath: /health
